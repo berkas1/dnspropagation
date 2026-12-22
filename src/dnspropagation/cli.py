@@ -1,5 +1,7 @@
 import argparse
+import ipaddress
 import json
+import socket
 import sys
 
 import yaml
@@ -17,6 +19,19 @@ except ImportError:
     )
 
 version = "0.0.8"
+
+
+def resolve_server_address(value):
+    """Return an IPv4 address for a server argument that may be an IP or a hostname."""
+    try:
+        ipaddress.ip_address(value)
+        return value
+    except ValueError:
+        pass
+    try:
+        return socket.gethostbyname(value)
+    except OSError:
+        return None
 
 def main():
     dns_servers = []
@@ -130,8 +145,12 @@ def main():
 
     if args_dict["server"] is not None:
         for s in args_dict["server"]:
+            ipv4 = resolve_server_address(s)
+            if ipv4 is None:
+                print(f"Could not resolve DNS server hostname: {s}")
+                sys.exit(EXIT_MISSING_ARGS)
             tmp_server = {
-                "ipv4": s,
+                "ipv4": ipv4,
                 "owner": None,
                 "tags": [],
             }
