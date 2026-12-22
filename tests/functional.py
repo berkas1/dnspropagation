@@ -207,6 +207,21 @@ def test_json_structure():
     assert "tags" in entry["server"]
 
 
+def test_server_hostname_is_resolved():
+    result = run('--json', '--timeout', '0.2', '--server', 'localhost', 'A', 'dns.google')
+    assert result.returncode == 0
+    assert b"Traceback" not in result.stderr
+    data = json.loads(result.stdout)
+    assert data[0]["server"]["ipv4"] == "127.0.0.1"
+
+
+def test_server_unknown_hostname_fails_cleanly():
+    result = run('--json', '--server', 'nonexistent.invalid', 'A', 'dns.google')
+    assert result.returncode == 1
+    assert b"Traceback" not in result.stderr
+    assert b"Could not resolve DNS server hostname: nonexistent.invalid" in result.stdout
+
+
 # --- custom list ---
 
 def test_custom_list():
